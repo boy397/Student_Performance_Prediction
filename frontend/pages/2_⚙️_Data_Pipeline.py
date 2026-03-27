@@ -1,0 +1,50 @@
+import sys
+import subprocess
+import streamlit as st
+import pandas as pd
+from pathlib import Path
+
+st.set_page_config(page_title="Data Pipeline", page_icon="⚙️", layout="wide")
+st.title("⚙️ Data Pipeline Configuration & Execution")
+
+st.write("Trigger the main data ingestion and transformation pipeline.")
+
+if st.button("🚀 Run Pipeline"):
+    with st.spinner("Executing Data Pipeline..."):
+        import os
+        python_exe = os.path.join(os.path.dirname(sys.executable), 'python.exe')
+        result = subprocess.run(
+            [python_exe, 'src/performance_pred/pipeline/stage_01_data_pipeline.py'],
+            capture_output=True, text=True
+        )
+        if result.returncode == 0:
+            st.success("Pipeline executed successfully!")
+            with st.expander("Show Logs"):
+                st.code(result.stdout)
+        else:
+            st.error("Pipeline execution failed.")
+            st.code(result.stdout + "\n" + result.stderr)
+            
+st.markdown("---")
+st.subheader("Preview Processed Data")
+
+train_path = Path("artifacts/data/processed/train.csv")
+test_path = Path("artifacts/data/processed/test.csv")
+
+col1, col2 = st.columns(2)
+
+with col1:
+    if train_path.exists():
+        st.write(f"**Train Data** ({train_path.stat().st_size / 1024:.1f} KB)")
+        df_train = pd.read_csv(train_path)
+        st.dataframe(df_train.head())
+    else:
+        st.info("Train data not found.")
+
+with col2:
+    if test_path.exists():
+        st.write(f"**Test Data** ({test_path.stat().st_size / 1024:.1f} KB)")
+        df_test = pd.read_csv(test_path)
+        st.dataframe(df_test.head())
+    else:
+        st.info("Test data not found.")
