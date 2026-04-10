@@ -3,18 +3,22 @@ import subprocess
 import streamlit as st
 import pandas as pd
 from pathlib import Path
+import os
 
 st.set_page_config(page_title="Data Pipeline", page_icon="⚙️", layout="wide")
 st.title("⚙️ Data Pipeline Configuration & Execution")
+
+# Identify project root (parent directory of frontend)
+ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 
 st.write("Trigger the main data ingestion and transformation pipeline.")
 
 if st.button("🚀 Run Pipeline"):
     with st.spinner("Executing Data Pipeline..."):
-        import os
-        python_exe = os.path.join(os.path.dirname(sys.executable), 'python.exe')
+        python_exe = sys.executable
         result = subprocess.run(
             [python_exe, 'src/performance_pred/pipeline/stage_01_data_pipeline.py'],
+            cwd=ROOT_DIR,
             capture_output=True, text=True
         )
         if result.returncode == 0:
@@ -28,8 +32,8 @@ if st.button("🚀 Run Pipeline"):
 st.markdown("---")
 st.subheader("Preview Processed Data")
 
-train_path = Path("artifacts/data/processed/train.csv")
-test_path = Path("artifacts/data/processed/test.csv")
+train_path = ROOT_DIR / "artifacts/data/processed/train.csv"
+test_path = ROOT_DIR / "artifacts/data/processed/test.csv"
 
 col1, col2 = st.columns(2)
 
@@ -48,3 +52,4 @@ with col2:
         st.dataframe(df_test.head())
     else:
         st.info("Test data not found.")
+
